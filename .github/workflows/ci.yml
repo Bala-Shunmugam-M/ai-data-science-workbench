@@ -9,11 +9,36 @@ name: CI
 # CI deliberately uses the 600-row samples bundled in webapp/public/samples/ -
 # the same files the web console offers as one-click demos.
 
+# Skip CI only when EVERY changed file is a doc nothing reads. Deliberately a
+# named list, not docs/**: tests/test_deliverable_facts.py checks
+# docs/PROJECT-REPORT.md, docs/build_report*.py are code, and README.md /
+# LINKS.md are checked by tests/test_readme_claims.py - all of those must keep
+# running CI. A new docs file therefore runs CI until someone adds it here,
+# which wastes a run at worst; it can never silently skip a real check.
+# The list is repeated under pull_request on purpose: keep the two identical.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**/*.pdf"
+      - "docs/**/*.docx"
+      - "docs/screenshots/**"
+      - "docs/*PLAN*.md"
+      - "docs/ML_PIPELINE_LESSONS.md"
+      - "docs/methodology.md"
+      - "docs/professor_clarifications.md"
+      - "docs/testing_and_demo.md"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "docs/**/*.pdf"
+      - "docs/**/*.docx"
+      - "docs/screenshots/**"
+      - "docs/*PLAN*.md"
+      - "docs/ML_PIPELINE_LESSONS.md"
+      - "docs/methodology.md"
+      - "docs/professor_clarifications.md"
+      - "docs/testing_and_demo.md"
   workflow_dispatch:
 
 permissions:
