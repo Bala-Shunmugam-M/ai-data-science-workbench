@@ -13,16 +13,24 @@
 import 'server-only'
 
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import { PROJECT_ROOT } from '@/lib/workspace'
 
+const VENV_PYTHON =
+  process.platform === 'win32'
+    ? path.join(PROJECT_ROOT, '.venv', 'Scripts', 'python.exe')
+    : path.join(PROJECT_ROOT, '.venv', 'bin', 'python')
+
 /**
- * Interpreter to use. `python` is correct on this machine (the workbench uses
- * the global 3.13 install, no venv); `WORKBENCH_PYTHON` overrides it for anyone
- * whose Python is elsewhere.
+ * Interpreter to use: `WORKBENCH_PYTHON` if set, else the project's `.venv`
+ * (where `requirements.txt` is installed — the launchers create it on first
+ * run), else whatever `python` is on PATH. The global install is the last
+ * resort because it usually lacks scikit-learn/pandas.
  */
-export const PYTHON = process.env.WORKBENCH_PYTHON ?? 'python'
+export const PYTHON =
+  process.env.WORKBENCH_PYTHON ?? (existsSync(VENV_PYTHON) ? VENV_PYTHON : 'python')
 
 const BRIDGE = path.join(PROJECT_ROOT, 'webapi', 'bridge.py')
 

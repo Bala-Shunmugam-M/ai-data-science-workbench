@@ -31,12 +31,30 @@ if errorlevel 1 (
   exit /b 1
 )
 
-where python >nul 2>&1
+REM  The analysis needs scikit-learn and pandas, which live in the project's
+REM  .venv - the web app prefers it, see webapp\lib\python.ts. Create it on
+REM  first run, and rebuild it whenever the import check fails.
+set "VENV_PY=%ROOT%.venv\Scripts\python.exe"
+"%VENV_PY%" -c "import sklearn, pandas" >nul 2>&1
 if errorlevel 1 (
-  echo   [!] Python was not found on PATH.
-  echo       The site will start, but uploading a dataset will fail - the
-  echo       analysis runs through Python. Install Python 3.12+ to fix it.
-  echo.
+  where python >nul 2>&1
+  if errorlevel 1 (
+    echo   [!] Python was not found on PATH.
+    echo       The site will start, but uploading a dataset will fail - the
+    echo       analysis runs through Python. Install Python 3.12+ to fix it.
+    echo.
+  ) else (
+    echo   Setting up the Python environment in .venv. This takes a few minutes.
+    echo.
+    python -m venv "%ROOT%.venv"
+    "%VENV_PY%" -m pip install --no-cache-dir -q -r "%ROOT%requirements.txt"
+    if errorlevel 1 (
+      echo.
+      echo   [!] Python setup failed. Scroll up for the reason.
+      echo       The site will start, but uploading a dataset will fail.
+    )
+    echo.
+  )
 )
 
 if not exist "%APP%\package.json" (
