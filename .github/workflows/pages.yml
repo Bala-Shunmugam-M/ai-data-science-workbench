@@ -12,6 +12,21 @@ name: Deploy report site
 on:
   push:
     branches: [main]
+    # Deploy only when something the site is built FROM changes. This list must
+    # match every input of .github/scripts/build_pages.py (housing lives at the
+    # repo root, churn under workspaces/churn - see PROJECTS in
+    # src/reporting/facts.py). A missing entry does not fail anything: the site
+    # just goes stale silently, so add a path here whenever the build reads a
+    # new one. Use "Run workflow" (workflow_dispatch) to force a deploy.
+    paths:
+      - "artifacts/**"
+      - "models/**"
+      - "workspaces/churn/artifacts/**"
+      - "workspaces/churn/models/**"
+      - "src/__init__.py"
+      - "src/reporting/**"
+      - ".github/scripts/build_pages.py"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 # GITHUB_TOKEN needs write access to Pages; id-token is required by the
