@@ -42,7 +42,7 @@ from config.paths import (
     ensure_dir,
 )
 from src.governance import audit_logger, decision_tracker
-from src.model_proposal.model_catalog import catalog_as_dicts, list_model_names
+from src.model_proposal.model_catalog import catalog_as_dicts, models_for_task
 from src.utils.common import utc_timestamp
 from src.utils.file_utils import load_csv, save_json
 from src.utils.logging_utils import get_logger
@@ -109,7 +109,9 @@ def build_proposal(train_df: pd.DataFrame) -> dict[str, Any]:
 
     data_summary = _inspect_training_data(train_df)
     flags = _multicollinearity_flags()
-    recommended = list_model_names()
+    # The housing proposal is a regression; the catalogue also holds the churn
+    # classifiers, which must not reach this approval (train would reject them).
+    recommended = models_for_task("regression")
 
     collinear_note = (
         f"{len(flags)} predictor pair(s) exceed |r| >= {HIGH_PAIRWISE_CORRELATION}; "
@@ -149,7 +151,7 @@ def build_proposal(train_df: pd.DataFrame) -> dict[str, Any]:
             "parsimonious driver list for the executive briefing."
         ),
         "validation_strategy": validation_strategy,
-        "candidate_catalog": catalog_as_dicts(),
+        "candidate_catalog": [m for m in catalog_as_dicts() if m["task"] == "regression"],
     }
     return proposal
 
