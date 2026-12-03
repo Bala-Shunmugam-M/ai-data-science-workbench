@@ -9,9 +9,16 @@ zero=0000000000000000000000000000000000000000
 bad=0
 while read lref lsha rref rsha; do
   [ "$lsha" = "$zero" ] && continue                          # deleting a remote branch
-  if [ "$rsha" = "$zero" ]; then range="$lsha --not --remotes"; else range="$rsha..$lsha"; fi
-  added=$(git log -p --format='@@commit %h' $range -- . ':(exclude).githooks' | grep -E '^(\+[^+]|@@commit)')
-  hits=$( { echo "$added" | grep -iE "^\+.*($names)"; echo "$added" | grep -E "^\+.*($secrets)"; } | cut -c1-120)
+  # remote tip unknown here (never fetched, or rewritten): scan everything no remote-tracking ref has yet
+  if [ "$rsha" = "$zero" ] || ! git cat-file -e "$rsha^{commit}" 2>/dev/null; then
+    range="$lsha --not --remotes"; else range="$rsha..$lsha"; fi
+  # fail closed: an unreadable range must refuse, never scan nothing and pass
+  log=$(git log -p --format='@@commit %h' $range -- . ':(exclude).githooks') ||
+    { echo "pre-push: cannot read the commits for $lref; refusing." >&2; bad=1; continue; }
+  # printf, not echo: dash's echo (Linux sh, so CI) cuts output at a literal \c, e.g. in C:\code
+  added=$(printf '%s\n' "$log" | grep -E '^(\+[^+]|@@commit)')
+  hits=$( { printf '%s\n' "$added" | grep -iE "^\+.*($names)"
+            printf '%s\n' "$added" | grep -E "^\+.*($secrets)"; } | cut -c1-120)
   trailer=$(git log --format='%h %(trailers:key=Co-authored-by,valueonly)' $range | grep -i claude)
   if [ -n "$hits$trailer" ]; then
     bad=1
