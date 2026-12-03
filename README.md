@@ -318,6 +318,10 @@ python main.py all
 streamlit run app/main.py
 ```
 
+Contributors: run `git config core.hooksPath .githooks` once per clone. The
+pre-push hook refuses commits that add local paths, secrets or private-project
+references, because this repository is public.
+
 `python main.py all` downloads (or reuses the cached) California Housing
 dataset via `kagglehub`, then runs every stage through to the self-contained
 HTML report at `artifacts/reports/project_report.html`. A first run needs

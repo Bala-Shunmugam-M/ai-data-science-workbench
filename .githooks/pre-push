@@ -1,0 +1,24 @@
+#!/bin/sh
+# This repo is PUBLIC. Refuse a push whose new commits add private-project names, local paths,
+# secrets, or a Claude co-author trailer. Every commit is scanned, not the net diff: history is public too.
+# Enable once per clone: git config core.hooksPath .githooks
+# ponytail: a denylist only catches what it names; add a term here when a new private project appears.
+names='opendecision|decisionforge|kernel-ops|classroom|[A-Za-z]:[\\/]AI[\\/]'      # any case
+secrets='sk-ant-|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY' # exact case
+zero=0000000000000000000000000000000000000000
+bad=0
+while read lref lsha rref rsha; do
+  [ "$lsha" = "$zero" ] && continue                          # deleting a remote branch
+  if [ "$rsha" = "$zero" ]; then range="$lsha --not --remotes"; else range="$rsha..$lsha"; fi
+  added=$(git log -p --format='@@commit %h' $range -- . ':(exclude).githooks' | grep -E '^(\+[^+]|@@commit)')
+  hits=$( { echo "$added" | grep -iE "^\+.*($names)"; echo "$added" | grep -E "^\+.*($secrets)"; } | cut -c1-120)
+  trailer=$(git log --format='%h %(trailers:key=Co-authored-by,valueonly)' $range | grep -i claude)
+  if [ -n "$hits$trailer" ]; then
+    bad=1
+    echo "pre-push: refused $lref. New commits would publish:" >&2
+    [ -n "$hits" ] && echo "$hits" >&2
+    [ -n "$trailer" ] && echo "Claude co-author trailer: $trailer" >&2
+  fi
+done
+[ $bad = 0 ] || echo "pre-push: remove these (amend/rebase) before pushing to this public repo." >&2
+exit $bad
